@@ -1,16 +1,106 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mritunjai Kumar — Cloud & Full-stack Portfolio</title><meta name="description" content="Selected work by Mritunjai Kumar. Cloud infrastructure, full-stack applications and connected services."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2321262b'/%3E%3Ctext x='9' y='43' font-family='Arial' font-size='31' fill='white'%3EMK%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="pointer.css"><script src="app.js" defer></script><script src="pointer.js" defer></script><script src="interactions.js" defer></script><link rel="stylesheet" href="readability.css"><style>
-/* Certificate slider: only active when JavaScript adds .cert-js, so without JS the cards simply stack as before */
-.cert-slider.cert-js .cert-track{display:grid;grid-column:1/-1;width:100%}
-.cert-slider.cert-js .cert-track>.cert-slide{grid-area:1/1;margin:0;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s}
-.cert-slider.cert-js .cert-track>.cert-slide.is-active{opacity:1;visibility:visible}
-.cert-slider.cert-js .certificate-preview img,.cert-slider.cert-js .certificate-preview iframe{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border:0;pointer-events:none}
-.cert-slider .cert-dots{display:flex;gap:14px;justify-content:center;margin-top:18px}
-.cert-slider .cert-dots button{all:unset;box-sizing:border-box;position:relative;width:12px;height:12px;border:1px solid currentColor;border-radius:50%;cursor:pointer;opacity:.55}
-.cert-slider .cert-dots button::after{content:"";position:absolute;inset:-8px}
-.cert-slider .cert-dots button[aria-current="true"]{background:currentColor;opacity:1}
-.cert-slider .cert-dots button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-@media (prefers-reduced-motion:reduce){.cert-slider.cert-js .cert-track>.cert-slide{transition:none}}
+/* Certificate carousel: one slide is displayed at a time (no stacked/grid overlap). */
+.cert-slider {
+  min-width: 0;
+  width: 100%;
+}
+.cert-slider .cert-track {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.cert-slider .cert-track > .cert-slide {
+  display: none !important;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  opacity: 0;
+}
+.cert-slider .cert-track > .cert-slide.is-active {
+  display: block !important;
+  opacity: 1;
+  animation: certificateFadeIn .45s ease both;
+}
+@keyframes certificateFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.cert-slider .cert-slide > .date,
+.cert-slider .cert-slide > h3,
+.cert-slider .cert-slide > p {
+  display: block;
+  position: relative;
+  margin-left: 0;
+  margin-right: 0;
+}
+.cert-slider .cert-slide > h3 { margin-top: 12px; margin-bottom: 8px; }
+.cert-slider .cert-slide > p { margin-top: 0; margin-bottom: 20px; }
+.cert-slider .certificate-preview {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.cert-slider .certificate-preview img,
+.cert-slider .certificate-preview iframe {
+  display: block;
+  width: 100%;
+  height: clamp(240px, 30vw, 390px);
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 0;
+  background: #fff;
+}
+.cert-slider .certificate-preview > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cert-slider .cert-dots {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 18px;
+}
+.cert-slider .cert-dots button {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: .55;
+}
+.cert-slider .cert-dots button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.cert-slider .cert-dots button[aria-current="true"] {
+  background: currentColor;
+  opacity: 1;
+}
+.cert-slider .cert-dots button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .cert-slider .certificate-preview img,
+  .cert-slider .certificate-preview iframe {
+    height: auto;
+    min-height: 210px;
+    max-height: 300px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cert-slider .cert-track > .cert-slide.is-active { animation: none; }
+}
 </style></head>
 <body id="top" class="landing-page"><a class="skip" href="#work">Skip to selected work</a>
 <header class="site-header"><a class="wordmark" href="./" aria-label="Mritunjai Kumar home">MK<span> / </span></a><nav aria-label="Main navigation"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact <span aria-hidden="true">↗</span></a></nav><span class="header-note">Bengaluru, India</span></header>
@@ -39,44 +129,83 @@ param containerName string = 'data'</code></pre><p class="cloud-takeaway" data-c
 </main><footer class="footer"><a href="./">MK /</a><span>© 2026 Mritunjai Kumar</span><a href="#top" id="back-top">Back to top ↑</a></footer>
 <script>
 (function () {
+  'use strict';
   var root = document.querySelector('.cert-slider');
   if (!root) return;
-  var slides = [].slice.call(root.querySelectorAll('.cert-slide'));
+
+  var track = root.querySelector('.cert-track');
+  var slides = Array.prototype.slice.call(root.querySelectorAll('.cert-slide'));
   var dotsBox = root.querySelector('.cert-dots');
-  if (slides.length < 2 || !dotsBox) return;
-  root.classList.add('cert-js');
-  var DELAY = 2500; // Rotate certificates every 5 seconds
-  var i = 0, timer = null;
+  if (!track || slides.length < 2 || !dotsBox) return;
 
-  slides.forEach(function (_, n) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Show certificate ' + (n + 1) + ' of ' + slides.length);
-    b.addEventListener('click', function () { show(n); start(); });
-    dotsBox.appendChild(b);
+  var DELAY = 2500; // Change certificate every 2.5 seconds.
+  var current = 0;
+  var timer = null;
+  var dots = [];
+
+  // Start with every slide hidden so inactive certificates cannot overlap.
+  slides.forEach(function (slide) {
+    slide.classList.remove('is-active');
+    slide.setAttribute('aria-hidden', 'true');
+    slide.style.display = 'none';
   });
-  var dots = [].slice.call(dotsBox.children);
 
-  function show(n) {
-    i = n;
-    slides.forEach(function (s, k) {
-      s.classList.toggle('is-active', k === n);
-      s.setAttribute('aria-hidden', k !== n);
+  slides.forEach(function (_, index) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Show certificate ' + (index + 1) + ' of ' + slides.length);
+    button.setAttribute('aria-current', 'false');
+    button.addEventListener('click', function () {
+      show(index);
+      start();
     });
-    dots.forEach(function (d, k) { d.setAttribute('aria-current', k === n); });
+    dotsBox.appendChild(button);
+    dots.push(button);
+  });
+
+  function show(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach(function (slide, slideIndex) {
+      var active = slideIndex === current;
+      slide.classList.toggle('is-active', active);
+      slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+      slide.style.display = active ? 'block' : 'none';
+    });
+    dots.forEach(function (dot, dotIndex) {
+      if (dotIndex === current) {
+        dot.setAttribute('aria-current', 'true');
+      } else {
+        dot.setAttribute('aria-current', 'false');
+      }
+    });
   }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function stop() {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  }
+
   function start() {
     stop();
-    timer = setInterval(function () { show((i + 1) % slides.length); }, DELAY);
+    if (!document.hidden) {
+      timer = window.setInterval(function () {
+        show(current + 1);
+      }, DELAY);
+    }
   }
 
-  // pause while the mouse is over the box or a link inside it has keyboard focus
-  root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') stop(); });
-  root.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') start(); });
+  root.addEventListener('mouseenter', stop);
+  root.addEventListener('mouseleave', start);
   root.addEventListener('focusin', stop);
-  root.addEventListener('focusout', start);
-  document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+  root.addEventListener('focusout', function (event) {
+    if (!root.contains(event.relatedTarget)) start();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop();
+    else start();
+  });
 
   show(0);
   start();
